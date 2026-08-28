@@ -1,5 +1,9 @@
 # NBA MCP Server
 
+[![CI](https://github.com/SergioCastro02/nba-mcp-server/actions/workflows/ci.yml/badge.svg)](https://github.com/SergioCastro02/nba-mcp-server/actions/workflows/ci.yml)
+[![Python](https://img.shields.io/badge/python-3.11%2B-blue)](pyproject.toml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+
 A [Model Context Protocol](https://modelcontextprotocol.io) server that gives any
 MCP-compatible LLM client (Claude Desktop, Cursor, VS Code, a custom LangGraph
 agent) live access to NBA stats, standings, rosters, scores and box scores.
@@ -77,7 +81,7 @@ pipeline and agents in the companion project.
 ## Install
 
 ```bash
-git clone https://github.com/<you>/nba-mcp-server
+git clone https://github.com/SergioCastro02/nba-mcp-server
 cd nba-mcp-server
 python -m venv .venv && . .venv/Scripts/activate   # or source .venv/bin/activate
 pip install -e ".[dev]"
