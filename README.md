@@ -95,12 +95,32 @@ Add to `claude_desktop_config.json`:
 npx @modelcontextprotocol/inspector nba-mcp-server
 ```
 
+### End-to-end demo
+
+Launches the server as a subprocess and drives it over stdio, exactly like a real
+client would — resolves names to ids, compares two players' playoff stats, pulls
+season leaders and a box score:
+
+```bash
+python examples/mcp_client_demo.py
+```
+
 ## Development
 
 ```bash
 ruff check .
 pytest
 ```
+
+## Roadmap
+
+- [ ] `resources` for static reference data (`nba://teams`, `nba://glossary`)
+- [ ] `prompts` (e.g. a "scouting report" prompt template)
+- [ ] Deploy the HTTP transport to AWS (ECS Fargate) with a public demo URL
+- [ ] Publish to PyPI
+
+This server is the tool layer for a larger project: a multi-agent NBA analysis
+platform (LangGraph orchestration + RAG over news/recaps + AWS Bedrock).
 
 ## Data source & limits
 
