@@ -17,6 +17,8 @@ import json
 from typing import Any
 
 from mcp.server.mcpserver import MCPServer
+from starlette.requests import Request
+from starlette.responses import JSONResponse
 
 from . import __version__, nba_client
 from .nba_client import NbaError
@@ -205,15 +207,21 @@ def compare_players(player_a: str, player_b: str) -> str:
     )
 
 
+@mcp.custom_route("/healthz", methods=["GET"])
+async def healthz(_request: Request) -> JSONResponse:
+    """Liveness probe for load balancers / container orchestrators."""
+    return JSONResponse({"status": "ok", "version": __version__})
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(prog="nba-mcp-server", description=f"NBA MCP server {__version__}")
     parser.add_argument("--http", action="store_true", help="serve over streamable HTTP instead of stdio")
+    parser.add_argument("--host", default="127.0.0.1", help="bind host for --http (use 0.0.0.0 in a container)")
     parser.add_argument("--port", type=int, default=8000, help="port for --http (default 8000)")
     args = parser.parse_args()
 
     if args.http:
-        mcp.settings.port = args.port
-        mcp.run(transport="streamable-http")
+        mcp.run(transport="streamable-http", host=args.host, port=args.port)
     else:
         mcp.run(transport="stdio")
 

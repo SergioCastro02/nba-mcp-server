@@ -86,9 +86,12 @@ pip install -e ".[dev]"
 ## Run
 
 ```bash
-nba-mcp-server            # stdio (for Claude Desktop / Cursor)
-nba-mcp-server --http     # streamable HTTP on http://localhost:8000/mcp
+nba-mcp-server                          # stdio (for Claude Desktop / Cursor)
+nba-mcp-server --http                   # streamable HTTP on http://localhost:8000/mcp
+nba-mcp-server --http --host 0.0.0.0    # bind all interfaces (containers)
 ```
+
+`GET /healthz` returns `{"status": "ok"}` for load balancers and container probes.
 
 ### Claude Desktop
 
@@ -122,6 +125,10 @@ season leaders and a box score:
 python examples/mcp_client_demo.py
 ```
 
+## Deploy to AWS
+
+Terraform stack for ECS Fargate + ALB + CloudWatch in [`infra/`](infra/README.md).
+
 ## Development
 
 ```bash
@@ -133,7 +140,8 @@ pytest
 
 - [x] `resources` for static reference data (`nba://teams`, `nba://glossary`)
 - [x] `prompts` (`scouting_report`, `compare_players`)
-- [ ] Deploy the HTTP transport to AWS (ECS Fargate) with a public demo URL
+- [x] IaC to deploy the HTTP transport to AWS ECS Fargate — see [`infra/`](infra/)
+- [ ] Wire continuous deployment (OIDC + push job) and stand up a public demo URL
 - [ ] Publish to PyPI
 
 This server is the tool layer for a larger project: a multi-agent NBA analysis

@@ -39,6 +39,15 @@ async def test_resources_registered():
     assert uris == {"nba://teams", "nba://glossary"}
 
 
+def test_healthz_route():
+    from starlette.testclient import TestClient
+
+    with TestClient(mcp.streamable_http_app()) as client:
+        response = client.get("/healthz")
+    assert response.status_code == 200
+    assert response.json()["status"] == "ok"
+
+
 async def test_prompts_registered_and_render():
     names = {p.name for p in await mcp.list_prompts()}
     assert names == {"scouting_report", "compare_players"}
