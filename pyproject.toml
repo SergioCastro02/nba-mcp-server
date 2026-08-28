@@ -1,0 +1,40 @@
+[project]
+name = "nba-mcp-server"
+version = "0.1.0"
+description = "Model Context Protocol server exposing NBA stats, scores and rosters as LLM tools."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+authors = [{ name = "Sergio Castro" }]
+keywords = ["mcp", "model-context-protocol", "nba", "llm", "agents", "tools"]
+
+dependencies = [
+    "mcp>=2,<3",
+    "nba_api>=1.5",
+    "platformdirs>=4",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8",
+    "pytest-asyncio>=0.24",
+    "ruff>=0.6",
+]
+
+[project.scripts]
+nba-mcp-server = "nba_mcp.server:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/nba_mcp"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]
