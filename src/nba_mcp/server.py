@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import argparse
 import datetime as _dt
+import json
 from typing import Any
 
 from mcp.server.mcpserver import MCPServer
@@ -141,6 +142,67 @@ def game_boxscore(game_id: str) -> dict[str, Any]:
         return _ok(nba_client.game_boxscore(game_id))
     except NbaError as e:
         return _err(str(e))
+
+
+# --------------------------------------------------------------------------- #
+# Resources — data the model reads directly (no arguments, cacheable)          #
+# --------------------------------------------------------------------------- #
+@mcp.resource("nba://teams", mime_type="application/json")
+def teams_resource() -> str:
+    """The 30 NBA teams with ids and abbreviations."""
+    return json.dumps(nba_client.list_teams(), indent=2)
+
+
+@mcp.resource("nba://glossary", mime_type="text/markdown")
+def glossary_resource() -> str:
+    """What the stat fields returned by the tools mean."""
+    return (
+        "# Stat glossary\n\n"
+        "- **ppg / rpg / apg** — points / rebounds / assists per game\n"
+        "- **fg_pct** — field goal % (0-1)\n"
+        "- **fg3_pct** — three-point % (0-1)\n"
+        "- **ft_pct** — free throw % (0-1)\n"
+        "- **games** — games played\n"
+        "- **win_pct** — wins / (wins + losses)\n"
+        "- **last_10** — record over the last 10 games\n"
+        "- **season** — always `YYYY-YY`, e.g. `2023-24` is the 2023-24 season\n"
+        "- **game_id** — NBA game id, from `scoreboard`; feed to `game_boxscore`\n"
+    )
+
+
+# --------------------------------------------------------------------------- #
+# Prompts — reusable prompt templates a client can surface to the user        #
+# --------------------------------------------------------------------------- #
+@mcp.prompt()
+def scouting_report(player_name: str, focus: str = "overall") -> str:
+    """Build a scouting report for a player using the NBA tools.
+
+    focus: 'overall', 'offense', 'defense', or 'playoffs'.
+    """
+    return (
+        f"Write a concise scouting report on {player_name}, focused on their "
+        f"{focus} profile.\n\n"
+        "Steps:\n"
+        f"1. Call find_player to resolve {player_name!r} to a player_id.\n"
+        "2. Call player_career_stats with that id.\n"
+        "3. Base every claim on the returned numbers. Compare regular-season vs "
+        "playoff production and note the trend across recent seasons.\n"
+        "4. Structure: one-line summary, strengths, weaknesses, trajectory. "
+        "Cite the numbers you used."
+    )
+
+
+@mcp.prompt()
+def compare_players(player_a: str, player_b: str) -> str:
+    """Compare two players head-to-head using the NBA tools."""
+    return (
+        f"Compare {player_a} and {player_b}.\n\n"
+        "1. find_player for each to get ids.\n"
+        "2. player_career_stats for each.\n"
+        "3. Produce a markdown table (career regular season + career playoffs) and "
+        "a 2-3 sentence verdict on who has the stronger resume and why. "
+        "Only use the returned numbers."
+    )
 
 
 def main() -> None:

@@ -39,6 +39,23 @@ a clean data/protocol split, tests, and two transports (stdio + HTTP).
 Every tool returns `{"ok": true, "data": ...}` or `{"ok": false, "error": "..."}` so
 the model can recover from a bad name instead of hallucinating.
 
+### Resources
+
+| URI | Contents |
+|-----|----------|
+| `nba://teams` | The 30 teams with ids (JSON) |
+| `nba://glossary` | What each stat field means (Markdown) |
+
+### Prompts
+
+| Prompt | Arguments |
+|--------|-----------|
+| `scouting_report` | `player_name`, `focus` (overall/offense/defense/playoffs) |
+| `compare_players` | `player_a`, `player_b` |
+
+Both walk the model through calling the tools and grounding every claim in the
+returned numbers.
+
 ## Architecture
 
 ```
@@ -114,8 +131,8 @@ pytest
 
 ## Roadmap
 
-- [ ] `resources` for static reference data (`nba://teams`, `nba://glossary`)
-- [ ] `prompts` (e.g. a "scouting report" prompt template)
+- [x] `resources` for static reference data (`nba://teams`, `nba://glossary`)
+- [x] `prompts` (`scouting_report`, `compare_players`)
 - [ ] Deploy the HTTP transport to AWS (ECS Fargate) with a public demo URL
 - [ ] Publish to PyPI
 
