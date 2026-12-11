@@ -56,8 +56,18 @@ Point an MCP client at `terraform output -raw mcp_url`.
 ~1 Fargate task (0.25 vCPU / 0.5 GB) + 1 ALB ≈ a few USD/month. `terraform destroy`
 when you're done demoing.
 
-## CI/CD
+## CI/CD (OIDC, no stored keys)
 
-`.github/workflows/ci.yml` builds the image on every PR. To add continuous
-deployment, configure OIDC (`aws-actions/configure-aws-credentials`) and append a
-`push` job that runs the build/push/update-service steps above.
+`infra/oidc.tf` creates an IAM role that only this repo's `main` branch can assume
+through GitHub's OIDC token. Its policy is limited to pushing to this ECR repo and
+updating this ECS service. After `terraform apply`:
+
+1. Repo Settings -> Secrets and variables -> Actions -> **Variables**:
+   `AWS_DEPLOY_ROLE_ARN` = `terraform output -raw deploy_role_arn`, `AWS_REGION` = your region.
+2. Settings -> Environments -> create `production` (optionally require approval).
+3. Actions -> "Deploy to AWS" -> Run workflow.
+
+The workflow is manual (`workflow_dispatch`) so a push never spends money. If the AWS
+account already has the GitHub OIDC provider, set `create_github_oidc_provider = false`.
+
+`.github/workflows/ci.yml` builds the image and runs `terraform validate` on every PR.
