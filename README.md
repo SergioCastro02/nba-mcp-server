@@ -146,7 +146,7 @@ pytest
 - [x] `prompts` (`scouting_report`, `compare_players`)
 - [x] IaC to deploy the HTTP transport to AWS ECS Fargate — see [`infra/`](infra/)
 - [ ] Wire continuous deployment (OIDC + push job) and stand up a public demo URL
-- [ ] Publish to PyPI
+- [ ] Publish to PyPI (packaging + trusted-publishing workflow ready — see [RELEASING.md](RELEASING.md))
 
 This server is the tool layer for a larger project: a multi-agent NBA analysis
 platform (LangGraph orchestration + RAG over news/recaps + AWS Bedrock).
