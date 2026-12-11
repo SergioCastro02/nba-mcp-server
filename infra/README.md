@@ -67,7 +67,10 @@ updating this ECS service. After `terraform apply`:
 2. Settings -> Environments -> create `production` (optionally require approval).
 3. Actions -> "Deploy to AWS" -> Run workflow.
 
-The workflow is manual (`workflow_dispatch`) so a push never spends money. If the AWS
-account already has the GitHub OIDC provider, set `create_github_oidc_provider = false`.
+The workflow is manual (`workflow_dispatch`) so a push never spends money.
+
+**One OIDC provider per AWS account.** If the account already has the GitHub provider
+(for example if you also deployed the `nba-scout` stack first), set
+`create_github_oidc_provider = false`, or the apply fails with `EntityAlreadyExists`.
 
 `.github/workflows/ci.yml` builds the image and runs `terraform validate` on every PR.
