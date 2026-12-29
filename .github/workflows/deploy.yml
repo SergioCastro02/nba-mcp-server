@@ -1,0 +1,42 @@
+name: Deploy to AWS
+
+# Manual only (workflow_dispatch) so a push never spends money by surprise.
+# Needs the Terraform stack applied first and two repository *variables*:
+#   AWS_DEPLOY_ROLE_ARN  (terraform output deploy_role_arn)
+#   AWS_REGION           (e.g. us-east-1)
+# No AWS keys are stored: the job assumes the role through GitHub's OIDC token.
+on:
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      - id: ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Build and push image
+        env:
+          REGISTRY: ${{ steps.ecr.outputs.registry }}
+          IMAGE: nba-mcp-server
+        run: |
+          docker build -t "$REGISTRY/$IMAGE:${GITHUB_SHA}" -t "$REGISTRY/$IMAGE:latest" .
+          docker push "$REGISTRY/$IMAGE:${GITHUB_SHA}"
+          docker push "$REGISTRY/$IMAGE:latest"
+
+      - name: Roll the service
+        run: |
+          aws ecs update-service --cluster nba-mcp-server --service nba-mcp-server --force-new-deployment
+          aws ecs wait services-stable --cluster nba-mcp-server --services nba-mcp-server

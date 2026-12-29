@@ -6,7 +6,18 @@ readme = "README.md"
 requires-python = ">=3.11"
 license = { text = "MIT" }
 authors = [{ name = "Sergio Castro" }]
-keywords = ["mcp", "model-context-protocol", "nba", "llm", "agents", "tools"]
+keywords = ["mcp", "model-context-protocol", "nba", "llm", "agents", "tools", "basketball"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Software Development :: Libraries :: Python Modules",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
 
 dependencies = [
     "mcp>=2,<3",
@@ -24,6 +35,12 @@ dev = [
 
 [project.scripts]
 nba-mcp-server = "nba_mcp.server:main"
+
+[project.urls]
+Homepage = "https://github.com/SergioCastro02/nba-mcp-server"
+Repository = "https://github.com/SergioCastro02/nba-mcp-server"
+Issues = "https://github.com/SergioCastro02/nba-mcp-server/issues"
+Changelog = "https://github.com/SergioCastro02/nba-mcp-server/blob/main/CHANGELOG.md"
 
 [build-system]
 requires = ["hatchling"]

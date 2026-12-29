@@ -62,21 +62,23 @@ returned numbers.
 
 ## Architecture
 
-```
-MCP client (Claude Desktop / Cursor / LangGraph agent)
-        │  JSON-RPC over stdio or streamable HTTP
-        ▼
-  server.py         ── tool schemas (docstrings + type hints), thin error wrapping
-        ▼
-  nba_client.py     ── normalizes nba_api's 80-column rows into small LLM-friendly dicts
-        ▼
-  cache.py          ── TTL disk cache (scores 5 min, season stats 6 h, rosters 30 d)
-        ▼
-  nba_api  ──►  stats.nba.com
+```mermaid
+flowchart TD
+    C["MCP client<br/>Claude Desktop / Cursor / nba-scout agent"] -->|"JSON-RPC: stdio or streamable HTTP"| S
+    S["server.py<br/>tool schemas from docstrings + type hints,<br/>{ok, data | error} envelope"] --> N
+    N["nba_client.py<br/>normalizes nba_api's 80-column rows<br/>into small LLM-friendly dicts"] --> K
+    K["cache.py<br/>TTL disk cache: scores 5 min, season stats 6 h, rosters 30 d"] --> A
+    A["nba_api"] --> W[("stats.nba.com")]
 ```
 
-`nba_client.py` has no MCP dependency on purpose — the same layer will feed the RAG
-pipeline and agents in the companion project.
+`nba_client.py` has no MCP dependency on purpose, so the same data layer can be
+reused outside the protocol.
+
+## Used by
+
+[`nba-scout`](https://github.com/SergioCastro02/nba-scout), a multi-agent NBA
+assistant (LangGraph + RAG), uses these tools for its stats agent. Point it at this
+server with `NBA_SCOUT_MCP_SERVER_URL=http://localhost:8000/mcp`.
 
 ## Install
 
@@ -145,8 +147,9 @@ pytest
 - [x] `resources` for static reference data (`nba://teams`, `nba://glossary`)
 - [x] `prompts` (`scouting_report`, `compare_players`)
 - [x] IaC to deploy the HTTP transport to AWS ECS Fargate — see [`infra/`](infra/)
-- [ ] Wire continuous deployment (OIDC + push job) and stand up a public demo URL
-- [ ] Publish to PyPI
+- [x] Continuous deployment workflow (GitHub OIDC -> ECR -> ECS, manual trigger) — see [`infra/`](infra/README.md)
+- [ ] Stand up a public demo URL
+- [ ] Publish to PyPI (packaging + trusted-publishing workflow ready — see [RELEASING.md](RELEASING.md))
 
 This server is the tool layer for a larger project: a multi-agent NBA analysis
 platform (LangGraph orchestration + RAG over news/recaps + AWS Bedrock).
