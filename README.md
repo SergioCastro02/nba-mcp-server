@@ -1,107 +1,112 @@
 # NBA MCP Server
 
+> 🇺🇸 [Read in English](README.en.md) · Esta é a versão em português.
+
 [![CI](https://github.com/SergioCastro02/nba-mcp-server/actions/workflows/ci.yml/badge.svg)](https://github.com/SergioCastro02/nba-mcp-server/actions/workflows/ci.yml)
 [![Python](https://img.shields.io/badge/python-3.11%2B-blue)](pyproject.toml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
-A [Model Context Protocol](https://modelcontextprotocol.io) server that gives any
-MCP-compatible LLM client (Claude Desktop, Cursor, VS Code, a custom LangGraph
-agent) live access to NBA stats, standings, rosters, scores and box scores.
+Um servidor [Model Context Protocol](https://modelcontextprotocol.io) (MCP, um
+padrão para ligar ferramentas a modelos de linguagem) que dá a qualquer cliente
+compatível com MCP (Claude Desktop, Cursor, VS Code, um agente LangGraph próprio)
+acesso ao vivo a estatísticas da NBA, classificações, elencos, placares e box scores.
 
 ```
-"Compare LeBron James and Kevin Durant's playoff scoring."
-"Who led the league in assists in 2023-24?"
-"What was the final score and top scorers of game 0042300405?"
+"Compare a pontuação de LeBron James e Kevin Durant nos playoffs."
+"Quem liderou a liga em assistências em 2023-24?"
+"Qual foi o placar final e quem mais pontuou no jogo 0042300405?"
 ```
 
-The LLM answers these by calling tools on this server — no hard-coded data, no
-scraping in the prompt.
+O LLM responde a isso chamando ferramentas deste servidor: sem dados fixos no código
+e sem raspagem de página dentro do prompt.
 
 ---
 
-## Why this project exists
+## Por que este projeto existe
 
-Most "LLM + API" demos wire one API to one chatbot with glue code. MCP replaces the
-glue with a protocol: write the server once, and every compatible client can use it.
-This repo is a small, production-shaped example of that — caching, error handling,
-a clean data/protocol split, tests, and two transports (stdio + HTTP).
+A maioria das demos de "LLM + API" liga uma API a um chatbot com código de cola. O MCP
+troca a cola por um protocolo: você escreve o servidor uma vez e todo cliente
+compatível pode usá-lo. Este repositório é um exemplo pequeno e com cara de produção
+disso: cache, tratamento de erros, separação limpa entre dados e protocolo, testes e
+dois transportes (stdio + HTTP).
 
-## Tools
+## Ferramentas
 
-| Tool | What it does |
+| Ferramenta | O que faz |
 |------|--------------|
-| `find_player(name)` | Resolve a player name → `player_id` |
-| `find_team(name)` | Resolve a team name / city / abbreviation → `team_id` |
-| `list_teams()` | All 30 teams with ids |
-| `player_career_stats(player_id)` | Career + playoff averages + season-by-season |
-| `league_standings(season)` | Standings by conference for a season |
-| `team_roster(team_id, season)` | Roster with position, age, experience |
-| `stat_leaders(season, stat, limit)` | Per-game leaders (points/rebounds/assists/…) |
-| `scoreboard(game_date)` | Games and scores for a date (defaults to today) |
-| `game_boxscore(game_id)` | Final score + top 5 scorers per side |
+| `find_player(name)` | Resolve o nome de um jogador → `player_id` |
+| `find_team(name)` | Resolve nome, cidade ou sigla de um time → `team_id` |
+| `list_teams()` | Os 30 times com seus ids |
+| `player_career_stats(player_id)` | Médias da carreira e dos playoffs + temporada a temporada |
+| `league_standings(season)` | Classificação por conferência em uma temporada |
+| `team_roster(team_id, season)` | Elenco com posição, idade e experiência |
+| `stat_leaders(season, stat, limit)` | Líderes por jogo (pontos/rebotes/assistências/…) |
+| `scoreboard(game_date)` | Jogos e placares de uma data (padrão: hoje) |
+| `game_boxscore(game_id)` | Placar final + 5 maiores pontuadores de cada lado |
 
-Every tool returns `{"ok": true, "data": ...}` or `{"ok": false, "error": "..."}` so
-the model can recover from a bad name instead of hallucinating.
+Toda ferramenta devolve `{"ok": true, "data": ...}` ou `{"ok": false, "error": "..."}`,
+para o modelo poder se corrigir diante de um nome errado em vez de inventar uma resposta.
 
-### Resources
+### Recursos (resources)
 
-| URI | Contents |
+| URI | Conteúdo |
 |-----|----------|
-| `nba://teams` | The 30 teams with ids (JSON) |
-| `nba://glossary` | What each stat field means (Markdown) |
+| `nba://teams` | Os 30 times com ids (JSON) |
+| `nba://glossary` | O que cada campo de estatística significa (Markdown) |
 
 ### Prompts
 
-| Prompt | Arguments |
+| Prompt | Argumentos |
 |--------|-----------|
 | `scouting_report` | `player_name`, `focus` (overall/offense/defense/playoffs) |
 | `compare_players` | `player_a`, `player_b` |
 
-Both walk the model through calling the tools and grounding every claim in the
-returned numbers.
+Os dois guiam o modelo a chamar as ferramentas e a apoiar cada afirmação nos números
+devolvidos.
 
-## Architecture
+## Arquitetura
 
 ```mermaid
 flowchart TD
-    C["MCP client<br/>Claude Desktop / Cursor / nba-scout agent"] -->|"JSON-RPC: stdio or streamable HTTP"| S
-    S["server.py<br/>tool schemas from docstrings + type hints,<br/>{ok, data | error} envelope"] --> N
-    N["nba_client.py<br/>normalizes nba_api's 80-column rows<br/>into small LLM-friendly dicts"] --> K
-    K["cache.py<br/>TTL disk cache: scores 5 min, season stats 6 h, rosters 30 d"] --> A
+    C["cliente MCP<br/>Claude Desktop / Cursor / agente do nba-scout"] -->|"JSON-RPC: stdio ou HTTP em streaming"| S
+    S["server.py<br/>esquemas das ferramentas a partir de docstrings e type hints,<br/>envelope {ok, data | error}"] --> N
+    N["nba_client.py<br/>normaliza as linhas de 80 colunas do nba_api<br/>em dicionários pequenos, bons para LLM"] --> K
+    K["cache.py<br/>cache em disco com TTL: placares 5 min, estatísticas da temporada 6 h, elencos 30 dias"] --> A
     A["nba_api"] --> W[("stats.nba.com")]
 ```
 
-`nba_client.py` has no MCP dependency on purpose, so the same data layer can be
-reused outside the protocol.
+O `nba_client.py` não depende do MCP de propósito, para a mesma camada de dados poder
+ser reaproveitada fora do protocolo.
 
-## Used by
+## Quem usa
 
-[`nba-scout`](https://github.com/SergioCastro02/nba-scout), a multi-agent NBA
-assistant (LangGraph + RAG), uses these tools for its stats agent. Point it at this
-server with `NBA_SCOUT_MCP_SERVER_URL=http://localhost:8000/mcp`.
+O [`nba-scout`](https://github.com/SergioCastro02/nba-scout), um assistente de NBA com
+vários agentes (LangGraph + RAG), usa estas ferramentas no seu agente de estatísticas.
+Aponte-o para este servidor com `NBA_SCOUT_MCP_SERVER_URL=http://localhost:8000/mcp`.
 
-## Install
+## Instalação
 
 ```bash
 git clone https://github.com/SergioCastro02/nba-mcp-server
 cd nba-mcp-server
-python -m venv .venv && . .venv/Scripts/activate   # or source .venv/bin/activate
+python -m venv .venv && . .venv/Scripts/activate   # ou source .venv/bin/activate
 pip install -e ".[dev]"
 ```
 
-## Run
+## Como rodar
 
 ```bash
-nba-mcp-server                          # stdio (for Claude Desktop / Cursor)
-nba-mcp-server --http                   # streamable HTTP on http://localhost:8000/mcp
-nba-mcp-server --http --host 0.0.0.0    # bind all interfaces (containers)
+nba-mcp-server                          # stdio (para Claude Desktop / Cursor)
+nba-mcp-server --http                   # HTTP em streaming, em http://localhost:8000/mcp
+nba-mcp-server --http --host 0.0.0.0    # escuta em todas as interfaces (contêineres)
 ```
 
-`GET /healthz` returns `{"status": "ok"}` for load balancers and container probes.
+`GET /healthz` devolve `{"status": "ok"}` para balanceadores de carga e verificações de
+saúde de contêineres.
 
 ### Claude Desktop
 
-Add to `claude_desktop_config.json`:
+Adicione ao `claude_desktop_config.json`:
 
 ```json
 {
@@ -113,7 +118,7 @@ Add to `claude_desktop_config.json`:
 }
 ```
 
-(Use the absolute path to the `.venv` binary if it isn't on your PATH.)
+(Use o caminho absoluto do executável da `.venv` se ele não estiver no seu PATH.)
 
 ### MCP Inspector
 
@@ -121,45 +126,46 @@ Add to `claude_desktop_config.json`:
 npx @modelcontextprotocol/inspector nba-mcp-server
 ```
 
-### End-to-end demo
+### Demo de ponta a ponta
 
-Launches the server as a subprocess and drives it over stdio, exactly like a real
-client would — resolves names to ids, compares two players' playoff stats, pulls
-season leaders and a box score:
+Sobe o servidor como subprocesso e o conduz por stdio, exatamente como um cliente de
+verdade: resolve nomes em ids, compara as estatísticas de playoffs de dois jogadores e
+busca líderes da temporada e um box score:
 
 ```bash
 python examples/mcp_client_demo.py
 ```
 
-## Deploy to AWS
+## Deploy na AWS
 
-Terraform stack for ECS Fargate + ALB + CloudWatch in [`infra/`](infra/README.md).
+Stack em Terraform para ECS Fargate + ALB + CloudWatch em [`infra/`](infra/README.md).
 
-## Development
+## Desenvolvimento
 
 ```bash
 ruff check .
 pytest
 ```
 
-## Roadmap
+## Roteiro
 
-- [x] `resources` for static reference data (`nba://teams`, `nba://glossary`)
+- [x] `resources` para dados de referência fixos (`nba://teams`, `nba://glossary`)
 - [x] `prompts` (`scouting_report`, `compare_players`)
-- [x] IaC to deploy the HTTP transport to AWS ECS Fargate — see [`infra/`](infra/)
-- [x] Continuous deployment workflow (GitHub OIDC -> ECR -> ECS, manual trigger) — see [`infra/`](infra/README.md)
-- [ ] Stand up a public demo URL
-- [ ] Publish to PyPI (packaging + trusted-publishing workflow ready — see [RELEASING.md](RELEASING.md))
+- [x] Infraestrutura como código para publicar o transporte HTTP no AWS ECS Fargate: veja [`infra/`](infra/)
+- [x] Workflow de deploy contínuo (GitHub OIDC -> ECR -> ECS, disparo manual): veja [`infra/`](infra/README.md)
+- [ ] Subir uma URL de demo pública
+- [ ] Publicar no PyPI (empacotamento e workflow de publicação confiável prontos: veja [RELEASING.md](RELEASING.md))
 
-This server is the tool layer for a larger project: a multi-agent NBA analysis
-platform (LangGraph orchestration + RAG over news/recaps + AWS Bedrock).
+Este servidor é a camada de ferramentas de um projeto maior: uma plataforma de análise
+de NBA com vários agentes (orquestração LangGraph + RAG sobre notícias e resumos +
+AWS Bedrock).
 
-## Data source & limits
+## Fonte dos dados e limites
 
-Data comes from `stats.nba.com` via [`nba_api`](https://github.com/swar/nba_api).
-It is unofficial and rate-limited; the disk cache absorbs most repeat calls.
-Not affiliated with the NBA.
+Os dados vêm do `stats.nba.com` pelo [`nba_api`](https://github.com/swar/nba_api).
+Essa fonte não é oficial e tem limite de requisições; o cache em disco absorve a
+maioria das chamadas repetidas. Sem vínculo com a NBA.
 
-## License
+## Licença
 
 MIT
